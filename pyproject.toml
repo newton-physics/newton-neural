@@ -4,13 +4,13 @@ build-backend = "uv_build"
 
 [project]
 name = "newton-neural"
-version = "0.1.0.dev0"
+version = "0.0.0a1"
 description = "Neural robot dynamics for the Newton physics engine. Learned models of how a robot moves, trained on data from a physics solver and run as Newton solvers."
 readme = "README.md"
 requires-python = ">=3.11"
 license = "Apache-2.0"
 license-files = ["LICENSE.md"]
-authors = [{ name = "Newton Developers", email = "developers@newton-physics.org" }]
+authors = [{ name = "Newton Neural Developers", email = "developers@newton-physics.org" }]
 keywords = [
     "robotics",
     "simulation",
@@ -25,6 +25,8 @@ classifiers = [
     "Intended Audience :: Developers",
     "Intended Audience :: Science/Research",
     "Operating System :: POSIX :: Linux",
+    "Operating System :: MacOS :: MacOS X",
+    "Operating System :: Microsoft :: Windows",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
@@ -64,11 +66,13 @@ module-root = ""
 environments = [
     "sys_platform == 'linux' and platform_machine == 'x86_64'",
     "sys_platform == 'linux' and platform_machine == 'aarch64'",
+    "sys_platform == 'darwin' and platform_machine == 'arm64'",
+    "sys_platform == 'win32' and platform_machine == 'AMD64'",
 ]
 
 [tool.uv.sources]
 # The PyTorch wheels on PyPI are built with CUDA for x86-64 alone, so aarch64 takes PyTorch from the CUDA index.
-torch = { index = "pytorch-cu130", marker = "platform_machine == 'aarch64'" }
+torch = { index = "pytorch-cu130", marker = "sys_platform == 'linux' and platform_machine == 'aarch64'" }
 
 [[tool.uv.index]]
 name = "pytorch-cu130"
