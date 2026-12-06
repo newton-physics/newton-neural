@@ -228,7 +228,9 @@ Verify a candidate precision against ``"fp32"`` at three levels:
 1. **Automatic first-step sanity check:** On its first call, every :class:`NeRDStepper` also executes the eager
    model in IEEE FP32 and raises ``RuntimeError`` if the max relative normalized output difference exceeds the mode
    tolerance (``1e-4`` for ``fp32``, ``2e-2`` for ``tf32``/``fp16``, ``1e-1`` for ``bf16``). This catches compiler
-   bugs or severe quantization failures immediately, though it does not test multi-step rollouts.
+   bugs or severe quantization failures immediately, though it does not test multi-step rollouts. The learned
+   optimizers of :class:`~newton_neural.neio.SolverNeIO` run the same check on their first network call, with
+   ``5e-2`` for ``tf32``: the check takes the largest difference over all nodes of a scene.
 2. **Open-loop rollout error:** Run :func:`~newton_neural.evaluation.rollout_error` across precisions on held-out
    data and compare ``nrmse`` and percentiles against ``"fp32"``.
 3. **Live audits:** Run :func:`~newton_neural.evaluation.audit_rest` and

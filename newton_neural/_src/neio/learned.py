@@ -42,6 +42,13 @@ HISTORY_AT_STEP_START = ("clear", "carry", "keep_scale", "reset_scale")
 WEIGHTS = Path(__file__).parent / "weights"
 """Folder of the checkpoints that come with the package."""
 
+FIRST_CALL_TOLERANCES = {**TOLERANCES, Precision.TF32: 5e-2}
+"""Largest difference of the first deployed network call from the eager call in IEEE float32 that a learned
+optimizer accepts, as a part of the output. The values are the ones of the steppers of the package, except
+``tf32``: the check takes the largest difference over all nodes, and a scene has thousands of nodes. On cloth
+scenes of 2,500 to 38,000 particles a few nodes differ by up to 0.033 on the first call (0.045 on a later call),
+while the root mean square of the difference stays below 0.004."""
+
 
 class LearnedOptimizer(NeuralIntrinsicOptimizer):
     """Base of :class:`NeIORigid` and :class:`NeIODeformable`.
@@ -189,7 +196,7 @@ class LearnedOptimizer(NeuralIntrinsicOptimizer):
         for value, expected in ((outputs[0], direction), (outputs[1] - old_log_scale, log_scale - old_log_scale)):
             if value.numel():
                 error = max(error, ((value - expected).abs().max() / expected.abs().max().clamp_min(1.0)).item())
-        tolerance = TOLERANCES[self.precision]
+        tolerance = FIRST_CALL_TOLERANCES[self.precision]
         if not error <= tolerance:  # fails on NaN as well
             raise RuntimeError(
                 f"the deployed network of {type(self).__name__} differs from its eager call in IEEE float32 by "

@@ -1530,6 +1530,34 @@ def test_precisions(test: TestSolverNeIO, device: torch.device) -> None:
         test.assertLess(float(np.abs(results[precision] - results["fp32"]).max()), 2.0e-3, precision)
 
 
+def test_first_call_check_tolerance(test: TestSolverNeIO, device: torch.device) -> None:
+    """The first-call check of a learned optimizer accepts a difference of 0.03 under ``tf32`` and raises at 0.06;
+    under ``fp16`` it raises at 0.03."""
+    for precision, shift, raises in (("tf32", 0.03, False), ("tf32", 0.06, True), ("fp16", 0.03, True)):
+        model = _cloth_model(device, 8, fix_left=True)
+        solver = SolverNeIO(model, precision=precision, compile=False)
+        _run(solver, model, 1, 1.0 / 300.0)
+        optimizer = solver.particle_optimizer
+        graph = optimizer.graph
+        inputs = (
+            optimizer._features,
+            graph.source,
+            graph.target,
+            graph.inv_degree,
+            graph.group,
+            graph.inv_group_size,
+            optimizer.log_scale,
+        )
+        direction, log_scale = optimizer.network(*inputs)
+        direction = direction.clone()
+        direction[0, 0] += shift
+        if raises:
+            with test.assertRaisesRegex(RuntimeError, "differs from its eager call"):
+                optimizer._check(inputs, (direction, log_scale))
+        else:
+            optimizer._check(inputs, (direction, log_scale))
+
+
 def test_tf32_is_fp32_on_the_cpu(test: TestSolverNeIO, device: torch.device) -> None:
     """``tf32`` resolves to ``fp32`` on the CPU, and the networks are not compiled there by default."""
     solver = SolverNeIO(_cloth_model(device, 4), precision="tf32")
@@ -1675,6 +1703,9 @@ add_function_test(
     TestSolverNeIO, "test_capture_on_the_cpu_raises", test_capture_on_the_cpu_raises, devices=[torch.device("cpu")]
 )
 add_function_test(TestSolverNeIO, "test_precisions", test_precisions, devices=get_cuda_test_devices())
+add_function_test(
+    TestSolverNeIO, "test_first_call_check_tolerance", test_first_call_check_tolerance, devices=get_cuda_test_devices()
+)
 add_function_test(
     TestSolverNeIO,
     "test_step_is_capturable_eager",
