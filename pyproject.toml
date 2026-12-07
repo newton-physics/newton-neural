@@ -71,7 +71,8 @@ environments = [
 ]
 
 [tool.uv.sources]
-# The PyTorch wheels on PyPI are built with CUDA for x86-64 alone, so aarch64 takes PyTorch from the CUDA index.
+# On PyPI only the Linux x86-64 wheels of PyTorch are built with CUDA, so Linux aarch64 takes PyTorch from the
+# CUDA index. The Windows wheel on PyPI is CPU-only.
 torch = { index = "pytorch-cu130", marker = "sys_platform == 'linux' and platform_machine == 'aarch64'" }
 
 [[tool.uv.index]]

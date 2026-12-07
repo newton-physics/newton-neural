@@ -60,7 +60,15 @@ Target platforms
      - CPU only. Apple MPS is not supported by the Warp integration.
    * - Windows
      - ``AMD64`` / ``x86_64``
-     - CPU. CUDA and compiled execution require separate Windows GPU validation.
+     - CPU. The PyTorch wheel on PyPI is CPU-only on Windows; see the note below.
+
+.. note::
+
+    On Windows, PyPI provides a CPU-only PyTorch wheel, while the Warp wheel includes CUDA. On a Windows machine
+    with an NVIDIA GPU, Warp therefore selects ``cuda:0`` by default and PyTorch fails with
+    ``Torch not compiled with CUDA enabled``. Select the CPU explicitly, for example with ``--device cpu`` in
+    the examples or ``device="cpu"`` when finalizing the model. A CUDA build of PyTorch from the PyTorch index
+    has not been validated on Windows.
 
 Intel macOS and Windows ARM64 are not included in the supported ``uv`` environments. The required Warp versions
 do not provide Intel macOS wheels. Current Linux binary dependencies require glibc 2.28+ on ``x86_64`` and
@@ -70,8 +78,8 @@ The CPU CI matrix covers Linux x86-64, Linux aarch64, Apple Silicon macOS, and W
 and 3.12. For release tags, and on request, CI also builds the wheel, installs it with ``pip`` on each of
 these platforms, and runs the tests from the installed package. Hosted runners do not validate CUDA graphs or
 GPU compilation. On CPU, solvers execute eagerly by default and do not use CUDA graphs. An explicit
-``compile=True`` is optional and may require an additional platform compiler toolchain (MSVC on Windows); it
-is not needed for the default CPU path.
+``compile=True`` is optional and requires a C++ compiler (``g++`` on Linux, ``clang++`` on macOS, MSVC on
+Windows); it is not needed for the default CPU path.
 
 Install from source
 -------------------
@@ -131,13 +139,14 @@ extra:
 
 Both the viewer packages and MuJoCo Warp are imported lazily when first used, not at ``import newton_neural``.
 Running examples headless with ``--viewer null`` requires no extra dependencies. See :doc:`examples`.
-On Apple Silicon, the viewer dependency wheels require macOS 14 or newer. CI installs the ``examples`` extra
-on each target OS, but interactive rendering still needs a local display and graphics driver.
+On Apple Silicon, the PyTorch wheel and the viewer dependency wheels require macOS 14 or newer. CI installs the
+``examples`` extra on each target OS, but interactive rendering still needs a local display and graphics driver.
 
 Tested versions
 ---------------
 
-The test suite is verified against the versions locked in ``uv.lock`` on Linux (CPU and NVIDIA GPUs):
+The test suite is verified against the versions locked in ``uv.lock``: on the CPU on Linux (``x86_64`` and
+``aarch64``), Apple Silicon macOS, and Windows (``x86_64``), and on NVIDIA GPUs on Linux.
 
 .. list-table::
    :widths: 35 65
@@ -146,7 +155,7 @@ The test suite is verified against the versions locked in ``uv.lock`` on Linux (
    * - Package
      - Locked version
    * - Python
-     - 3.12
+     - 3.11 and 3.12
    * - Newton
      - 1.8.0
    * - Warp
@@ -154,4 +163,5 @@ The test suite is verified against the versions locked in ``uv.lock`` on Linux (
    * - MuJoCo / MuJoCo Warp
      - 3.17.0
    * - PyTorch
-     - 2.14.1+cu130 (``aarch64``) / 2.15.0 (``x86_64``)
+     - 2.15.0 from PyPI (Linux ``x86_64`` with CUDA; macOS ``arm64`` and Windows ``x86_64``, CPU-only) /
+       2.14.1+cu130 (Linux ``aarch64``)

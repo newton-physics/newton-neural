@@ -425,9 +425,10 @@ def test_replays_from_graphs(test: TestSolverNeRDMuJoCo, device: torch.device) -
 
 def test_inference_mode_change(test: TestSolverNeRDMuJoCo, device: torch.device, warm_up_inside: bool) -> None:
     """Take the first step inside or outside inference mode and later steps in the other mode, and compile once."""
-    # On Windows PyTorch compiles for the CPU with MSVC, or with the compiler that CXX names.
-    if device.type == "cpu" and sys.platform == "win32" and shutil.which(os.environ.get("CXX", "cl")) is None:
-        test.skipTest("compiling for the CPU on Windows needs the MSVC compiler on the path")
+    # PyTorch compiles for the CPU with the C++ compiler that CXX names, or with the default one of the platform.
+    compiler = os.environ.get("CXX", {"win32": "cl", "darwin": "clang++"}.get(sys.platform, "g++"))
+    if device.type == "cpu" and shutil.which(compiler) is None:
+        test.skipTest(f"compiling for the CPU needs the C++ compiler {compiler!r} on the path")
     model = fixtures.arm_with_box_model(WORLD_COUNT, device)
     nerd = _nerd(device)
     start = _random_state(model, nerd.system)
