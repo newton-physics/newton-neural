@@ -43,7 +43,8 @@ jobs:
       fail-fast: false
       matrix:
         # macos-15 is Apple Silicon; Intel Macs have no compatible Warp wheel.
-        os: [ubuntu-latest, macos-15, windows-latest]
+        # ubuntu-24.04-arm is Linux aarch64, which takes PyTorch from the CUDA index.
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-15, windows-latest]
         python-version: ["3.11", "3.12"]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
@@ -112,7 +113,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-15, windows-latest]
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-15, windows-latest]
+        include:
+          # PyPI has no CUDA build of PyTorch for Linux aarch64, so pip reads the locked one from the PyTorch index.
+          - os: ubuntu-24.04-arm
+            pip-index: --extra-index-url https://download.pytorch.org/whl/cu130
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     steps:
@@ -136,7 +141,7 @@ jobs:
         shell: bash
         run: |
           wheel=$(ls dist/*.whl)
-          python -m pip install --constraint dist/constraints.txt "${wheel}[examples]"
+          python -m pip install ${{ matrix.pip-index }} --constraint dist/constraints.txt "${wheel}[examples]"
           python -m pip list
       - name: Run the tests of the installed wheel
         shell: bash

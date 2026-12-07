@@ -66,11 +66,12 @@ Intel macOS and Windows ARM64 are not included in the supported ``uv`` environme
 do not provide Intel macOS wheels. Current Linux binary dependencies require glibc 2.28+ on ``x86_64`` and
 2.34+ on ``aarch64``.
 
-The CPU CI matrix covers Linux x86-64, Apple Silicon macOS, and Windows x86-64 with Python 3.11 and 3.12. CI
-also builds the wheel, installs it with ``pip`` on the three operating systems, and runs the tests from the
-installed package. Hosted runners do not validate CUDA graphs or GPU compilation. On CPU, solvers execute
-eagerly by default and do not use CUDA graphs. An explicit ``compile=True`` is optional and may require an
-additional platform compiler toolchain (MSVC on Windows); it is not needed for the default CPU path.
+The CPU CI matrix covers Linux x86-64, Linux aarch64, Apple Silicon macOS, and Windows x86-64 with Python 3.11
+and 3.12. CI also builds the wheel, installs it with ``pip`` on each of these platforms, and runs the tests
+from the installed package. Hosted runners do not validate CUDA graphs or GPU compilation. On CPU, solvers
+execute eagerly by default and do not use CUDA graphs. An explicit ``compile=True`` is optional and may
+require an additional platform compiler toolchain (MSVC on Windows); it is not needed for the default CPU
+path.
 
 Install from source
 -------------------
