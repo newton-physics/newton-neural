@@ -4,13 +4,13 @@ build-backend = "uv_build"
 
 [project]
 name = "newton-neural"
-version = "0.1.0a1"
+version = "0.1.0.dev0"
 description = "Neural robot dynamics for the Newton physics engine. Learned models of how a robot moves, trained on data from a physics solver and run as Newton solvers."
 readme = "README.md"
 requires-python = ">=3.11"
 license = "Apache-2.0"
 license-files = ["LICENSE.md"]
-authors = [{ name = "Newton Neural Developers", email = "developers@newton-physics.org" }]
+authors = [{ name = "Newton Developers", email = "developers@newton-physics.org" }]
 keywords = [
     "robotics",
     "simulation",
