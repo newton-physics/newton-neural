@@ -69,7 +69,7 @@ do not provide Intel macOS wheels. Current Linux binary dependencies require gli
 The CPU CI matrix covers Linux x86-64, Apple Silicon macOS, and Windows x86-64 with Python 3.11 and 3.12.
 Hosted runners do not validate CUDA graphs or GPU compilation. On CPU, solvers execute eagerly by default and
 do not use CUDA graphs. An explicit ``compile=True`` is optional and may require an additional platform compiler
-toolchain; it is not needed for the default CPU path.
+toolchain (MSVC on Windows); it is not needed for the default CPU path.
 
 Install from source
 -------------------
