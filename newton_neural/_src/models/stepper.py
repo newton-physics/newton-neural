@@ -12,9 +12,14 @@ import torch
 from torch import Tensor, nn
 
 from ..core.compilation import with_own_code
-from ..core.precision import AUTOCAST_DTYPES, SWITCH_LOCK, TOLERANCES, Float32Products, Precision
+from ..core.precision import SWITCH_LOCK, Float32Products, Precision
 from ..core.signal import Frames
 from .nerd import NeRDBase, require_next_state
+
+_AUTOCAST_DTYPES = {Precision.FP16: torch.float16, Precision.BF16: torch.bfloat16}
+
+_TOLERANCES = {Precision.FP32: 1e-4, Precision.TF32: 2e-2, Precision.FP16: 2e-2, Precision.BF16: 1e-1}
+"""Max allowed relative error vs. eager IEEE FP32 on the first step (normalized output units, floor 1.0)."""
 
 
 class NeRDStepper:
@@ -63,7 +68,7 @@ class NeRDStepper:
             self._history = nerd.history(world_count)
         self._checked = False
 
-        dtype = AUTOCAST_DTYPES.get(self.precision)
+        dtype = _AUTOCAST_DTYPES.get(self.precision)
         deployed = nerd if dtype is None else _with_linear_dtype(nerd, dtype)
         device_type = self.device.type
         integrates = nerd.prediction.integrates
@@ -145,7 +150,7 @@ class NeRDStepper:
         with SWITCH_LOCK, ieee, torch.autocast(self.device.type, enabled=False):
             expected = nerd.predict(frames, history) / std
         error = ((prediction / std - expected).abs().max() / expected.abs().max().clamp_min(1.0)).item()
-        tolerance = TOLERANCES[self.precision]
+        tolerance = _TOLERANCES[self.precision]
         if not error <= tolerance:  # Fails on NaN as well
             training = (
                 ", the model is in training mode and holds layers such as dropout (call nerd.eval() first)"

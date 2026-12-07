@@ -9,7 +9,7 @@ solvers across thousands of parallel worlds.
 This top-level module exports shared signal types and normalization utilities (:class:`SignalSpec`,
 :class:`SignalRole`, :type:`Frames`, :class:`Normalizer`, and :class:`NewtonNeuralWarning`). The main workflow
 submodules are :mod:`newton_neural.models`, :mod:`newton_neural.data`, :mod:`newton_neural.training`,
-:mod:`newton_neural.evaluation`, and :mod:`newton_neural.solvers`. :mod:`newton_neural.neio` holds the NeIO solver.
+:mod:`newton_neural.evaluation`, and :mod:`newton_neural.solvers`.
 
 .. experimental::
 """
@@ -20,7 +20,6 @@ from . import (
     data,
     evaluation,
     models,
-    neio,
     predictions,
     solvers,
     systems,
@@ -44,7 +43,6 @@ __all__ = [
     "data",
     "evaluation",
     "models",
-    "neio",
     "predictions",
     "solvers",
     "systems",

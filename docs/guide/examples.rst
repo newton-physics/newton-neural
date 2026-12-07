@@ -4,10 +4,10 @@
 Examples
 ========
 
-Four self-contained examples of neural robot dynamics ship inside the package. Each script records a dataset from
-MuJoCo Warp, trains a :class:`~newton_neural.models.FlashNeRD` model, and runs the trained model side by side against
-MuJoCo Warp in Newton's viewer. No external downloads are required, and all hyperparameters live as top-level
-constants so you can read or adapt them easily.
+Four self-contained examples ship inside the package. Each script records a dataset from MuJoCo Warp, trains a
+:class:`~newton_neural.models.FlashNeRD` model, and runs the trained model side by side against MuJoCo Warp in
+Newton's viewer. No external downloads are required, and all hyperparameters live as top-level constants so you can
+read or adapt them easily.
 
 .. code-block:: console
 
@@ -51,41 +51,6 @@ a GPU.
 
 For RL policy training examples built on ``newton-neural``, see
 `Isaac Lab <https://github.com/isaac-sim/IsaacLab>`__.
-
-NeIO examples
--------------
-
-Nine more examples step a scene with :class:`~newton_neural.neio.SolverNeIO` and its default optimizers. They train
-nothing: the weights of the two optimizers are part of the package, so a scene starts at once. On a CUDA device each
-example records one frame into a CUDA graph and replays it.
-
-.. list-table::
-   :widths: 24 76
-   :header-rows: 1
-
-   * - Example
-     - Scene
-   * - :github:`neio_rigid_chain <newton_neural/examples/example_neio_rigid_chain.py>`
-     - Six links on revolute joints swing down from the horizontal. No contact.
-   * - :github:`neio_box_stack <newton_neural/examples/example_neio_box_stack.py>`
-     - Five free boxes fall onto each other and come to rest. Body-body contact with friction.
-   * - :github:`neio_chain_on_ground <newton_neural/examples/example_neio_chain_on_ground.py>`
-     - A free chain of six capsules on ball joints falls on the ground and settles.
-   * - :github:`neio_cloth_hang <newton_neural/examples/example_neio_cloth_hang.py>`
-     - A cloth of 1089 particles held along one edge swings down.
-   * - :github:`neio_cloth_sphere <newton_neural/examples/example_neio_cloth_sphere.py>`
-     - A cloth of 2401 particles drapes over a fixed sphere. Body-particle contact and self-contact.
-   * - :github:`neio_tet_drop <newton_neural/examples/example_neio_tet_drop.py>`
-     - Two tet blocks, a soft one and a stiff one, fall on the ground.
-   * - :github:`neio_cloth_on_boxes <newton_neural/examples/example_neio_cloth_on_boxes.py>`
-     - A cloth falls over two free boxes and a free ball; the bodies feel the cloth.
-   * - :github:`neio_box_on_soft <newton_neural/examples/example_neio_box_on_soft.py>`
-     - A rigid box falls on a soft tet block and comes to rest on it.
-   * - :github:`neio_grasp <newton_neural/examples/example_neio_grasp.py>`
-     - A driven gripper closes on a soft tet cube and lifts it.
-
-These examples take Newton's standard example flags only. They have no ``--train-steps``, ``--cache-dir`` or
-``--world-count``.
 
 CLI options
 -----------

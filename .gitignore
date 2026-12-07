@@ -40,10 +40,6 @@ MUJOCO_LOG.TXT
 
 # Model weights and recorded data
 *.pt
-# The NeIO weights are part of the package
-!newton_neural/_src/neio/weights/*.pt
-# Tensors recorded from the NeIO training code, for the parity tests
-!newton_neural/tests/reference/*.pt
 *.npy
 *.npz
 /data/

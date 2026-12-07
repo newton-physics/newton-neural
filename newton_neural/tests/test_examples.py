@@ -25,18 +25,8 @@ OPTIONS = {
     "contact_set": {"train-steps": 1000, "num-frames": 100, "world-count": 64},
     "contact_probes": {"train-steps": 1000, "num-frames": 100, "world-count": 64},
     "coupling": {"train-steps": 2000, "num-frames": 100, "world-count": 16},
-    "neio_rigid_chain": {"num-frames": 120},
-    "neio_box_stack": {"num-frames": 180},
-    "neio_chain_on_ground": {"num-frames": 180},
-    "neio_cloth_hang": {"num-frames": 120},
-    "neio_cloth_sphere": {"num-frames": 180},
-    "neio_tet_drop": {"num-frames": 300},
-    "neio_cloth_on_boxes": {"num-frames": 180},
-    "neio_box_on_soft": {"num-frames": 150},
-    "neio_grasp": {"num-frames": 240},
 }
-"""Arguments of each example in the tests. Training is as short as the criteria of the example allow. An example
-without train-steps trains nothing and takes no cache folder."""
+"""Arguments of each example in the tests. Training is as short as the criteria of the example allow."""
 
 
 class TestExamples(unittest.TestCase):
@@ -76,9 +66,7 @@ def test_example(test: TestExamples, device: torch.device, example: str) -> None
     """Run an example in test mode and expect its success criteria to hold."""
     with tempfile.TemporaryDirectory() as cache:
         command = [sys.executable, "-m", "newton_neural.examples", example, "--device", str(device)]
-        command += ["--viewer", "null", "--test", "--quiet"]
-        if "train-steps" in OPTIONS[example]:
-            command += ["--cache-dir", cache]
+        command += ["--viewer", "null", "--test", "--quiet", "--cache-dir", cache]
         for option, value in OPTIONS[example].items():
             command += [f"--{option}", str(value)]
         result = subprocess.run(command, capture_output=True, text=True, timeout=900, check=False)
@@ -86,7 +74,7 @@ def test_example(test: TestExamples, device: torch.device, example: str) -> None
 
 
 for _example in OPTIONS:
-    # The examples train their models or step scenes of thousands of particles, which takes a CUDA device.
+    # The examples train their models, which takes a CUDA device.
     add_function_test(TestExamples, f"test_{_example}", test_example, devices=get_cuda_test_devices(), example=_example)
 
 
