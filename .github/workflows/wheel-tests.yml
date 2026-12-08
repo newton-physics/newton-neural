@@ -58,6 +58,9 @@ jobs:
           # PyPI has no CUDA build of PyTorch for Linux aarch64, so pip reads the locked one from the PyTorch index.
           - os: ubuntu-24.04-arm
             pip-index: --extra-index-url https://download.pytorch.org/whl/cu130
+          # The Windows wheel of PyTorch on PyPI is CPU-only, so pip reads the locked CUDA build from the PyTorch index.
+          - os: windows-latest
+            pip-index: --extra-index-url https://download.pytorch.org/whl/cu132
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     steps:

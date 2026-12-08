@@ -60,15 +60,14 @@ Target platforms
      - CPU only. Apple MPS is not supported by the Warp integration.
    * - Windows
      - ``AMD64`` / ``x86_64``
-     - CPU. The PyTorch wheel on PyPI is CPU-only on Windows; see the note below.
+     - CPU. CUDA with a compatible NVIDIA GPU and driver is installed but not yet validated; see the note below.
 
 .. note::
 
-    On Windows, PyPI provides a CPU-only PyTorch wheel, while the Warp wheel includes CUDA. On a Windows machine
-    with an NVIDIA GPU, Warp therefore selects ``cuda:0`` by default and PyTorch fails with
-    ``Torch not compiled with CUDA enabled``. Select the CPU explicitly, for example with ``--device cpu`` in
-    the examples or ``device="cpu"`` when finalizing the model. A CUDA build of PyTorch from the PyTorch index
-    has not been validated on Windows.
+    On Windows, PyPI provides a CPU-only PyTorch wheel, while the Warp wheel includes CUDA, so ``pyproject.toml``
+    takes the CUDA build of PyTorch from the PyTorch index. GPU execution has not been validated on Windows yet.
+    If it fails on a Windows machine with an NVIDIA GPU, select the CPU explicitly, for example with
+    ``--device cpu`` in the examples or ``device="cpu"`` when finalizing the model.
 
 Intel macOS and Windows ARM64 are not included in the supported ``uv`` environments. The required Warp versions
 do not provide Intel macOS wheels. Current Linux binary dependencies require glibc 2.28+ on ``x86_64`` and
@@ -100,8 +99,9 @@ available):
     uv run python -c "import newton_neural; print(newton_neural.__version__)"
     uv run -m newton_neural.tests
 
-On Linux ``aarch64``, ``pyproject.toml`` resolves PyTorch wheels from the CUDA 13.0 index at
-``https://download.pytorch.org/whl/cu130``. On Linux x86-64, macOS, and Windows, PyTorch is installed from PyPI.
+``pyproject.toml`` resolves PyTorch wheels from the PyTorch CUDA indexes where PyPI has no CUDA build: on Linux
+``aarch64`` from ``https://download.pytorch.org/whl/cu130`` and on Windows from
+``https://download.pytorch.org/whl/cu132``. On Linux x86-64 and macOS, PyTorch is installed from PyPI.
 
 Add to an existing uv project
 -----------------------------
@@ -114,18 +114,29 @@ Install directly from Git:
 
 .. note::
 
-    ``uv`` does not propagate ``[tool.uv.sources]`` or custom indexes from dependencies. On Linux ``aarch64``,
-    configure the PyTorch CUDA index in your own ``pyproject.toml`` as this repository does:
+    ``uv`` does not propagate ``[tool.uv.sources]`` or custom indexes from dependencies. On Linux ``aarch64``
+    and on Windows, configure the PyTorch CUDA indexes in your own ``pyproject.toml`` as this repository does:
 
     .. code-block:: toml
 
         [tool.uv.sources]
-        torch = { index = "pytorch-cu130", marker = "sys_platform == 'linux' and platform_machine == 'aarch64'" }
+        torch = [
+            { index = "pytorch-cu130", marker = "sys_platform == 'linux' and platform_machine == 'aarch64'" },
+            { index = "pytorch-cu132", marker = "sys_platform == 'win32'" },
+        ]
 
         [[tool.uv.index]]
         name = "pytorch-cu130"
         url = "https://download.pytorch.org/whl/cu130"
         explicit = true
+
+        [[tool.uv.index]]
+        name = "pytorch-cu132"
+        url = "https://download.pytorch.org/whl/cu132"
+        explicit = true
+
+    The same holds for ``pip``, which installs the CPU-only PyTorch wheel from PyPI on Windows unless the index is
+    passed, for example with ``--extra-index-url https://download.pytorch.org/whl/cu132``.
 
 Optional viewer dependencies
 ----------------------------
@@ -163,5 +174,5 @@ The test suite is verified against the versions locked in ``uv.lock``: on the CP
    * - MuJoCo / MuJoCo Warp
      - 3.17.0
    * - PyTorch
-     - 2.15.0 from PyPI (Linux ``x86_64`` with CUDA; macOS ``arm64`` and Windows ``x86_64``, CPU-only) /
-       2.14.1+cu130 (Linux ``aarch64``)
+     - 2.15.0 from PyPI (Linux ``x86_64`` with CUDA; macOS ``arm64``, CPU-only) / 2.15.0+cu132 (Windows
+       ``x86_64``) / 2.14.1+cu130 (Linux ``aarch64``)
