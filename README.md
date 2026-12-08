@@ -119,8 +119,8 @@ extra), Warp 1.17+, PyTorch 2.11+, and NumPy 2+.
 
 Target platforms are Linux (`x86_64` or `aarch64`), macOS 14+ on Apple Silicon, and Windows (`x86_64`).
 macOS runs on the CPU; Apple MPS is not supported. Intel Macs and Windows ARM64 are outside the supported
-environment set. CPU tests run in CI on Linux x86-64, Apple Silicon macOS, and Windows x86-64. CUDA execution
-requires a compatible NVIDIA GPU and driver; Windows CUDA and compiled execution need separate validation.
+environment set. CPU tests run in CI on Linux (x86-64 and aarch64), Apple Silicon macOS, and Windows x86-64.
+CUDA execution requires a compatible NVIDIA GPU and driver and is not yet validated on Windows.
 
 Install from source:
 
@@ -137,8 +137,8 @@ Add to another `uv` project:
 uv add "newton-neural @ git+https://github.com/newton-physics/newton-neural.git"
 ```
 
-See the [installation guide](docs/guide/installation.rst) for platform notes (including Linux `aarch64` CUDA
-wheels), optional viewer dependencies, and tested versions.
+See the [installation guide](docs/guide/installation.rst) for platform notes (including the PyTorch CUDA wheels
+for Linux `aarch64` and Windows), optional viewer dependencies, and tested versions.
 
 ## Quickstart
 
