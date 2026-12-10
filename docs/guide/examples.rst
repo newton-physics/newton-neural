@@ -4,10 +4,10 @@
 Examples
 ========
 
-Four self-contained examples ship inside the package. Each script records a dataset from MuJoCo Warp, trains a
-:class:`~newton_neural.models.FlashNeRD` model, and runs the trained model side by side against MuJoCo Warp in
-Newton's viewer. No external downloads are required, and all hyperparameters live as top-level constants so you can
-read or adapt them easily.
+Four self-contained examples of neural robot dynamics ship inside the package. Each script records a dataset from
+MuJoCo Warp, trains a :class:`~newton_neural.models.FlashNeRD` model, and runs the trained model side by side against
+MuJoCo Warp in Newton's viewer. No external downloads are required, and all hyperparameters live as top-level
+constants so you can read or adapt them easily.
 
 .. code-block:: console
 
@@ -51,6 +51,46 @@ a GPU.
 
 For RL policy training examples built on ``newton-neural``, see
 `Isaac Lab <https://github.com/isaac-sim/IsaacLab>`__.
+
+NeDO examples
+-------------
+
+Nine more examples step a scene with :class:`~newton_neural.nedo.SolverNeDO` and its default optimizers. They train
+nothing: the weights of the two optimizers are part of the package, so a scene starts at once. On a CUDA device each
+example records one frame into a CUDA graph and replays it.
+
+.. experimental::
+
+   The examples with rigid bodies use :class:`~newton_neural.nedo.NeDORigid`. NeDO rigid is an experiment. It may
+   change drastically at any time, and its performance is not guaranteed.
+
+.. list-table::
+   :widths: 24 76
+   :header-rows: 1
+
+   * - Example
+     - Scene
+   * - :github:`nedo_rigid_chain <newton_neural/examples/example_nedo_rigid_chain.py>`
+     - Six links on revolute joints swing down from the horizontal. No contact.
+   * - :github:`nedo_box_stack <newton_neural/examples/example_nedo_box_stack.py>`
+     - Five free boxes fall onto each other and come to rest. Body-body contact with friction.
+   * - :github:`nedo_chain_on_ground <newton_neural/examples/example_nedo_chain_on_ground.py>`
+     - A free chain of six capsules on ball joints falls on the ground and settles.
+   * - :github:`nedo_cloth_hang <newton_neural/examples/example_nedo_cloth_hang.py>`
+     - A cloth of 1089 particles held along one edge swings down.
+   * - :github:`nedo_cloth_sphere <newton_neural/examples/example_nedo_cloth_sphere.py>`
+     - A cloth of 2401 particles drapes over a fixed sphere. Body-particle contact and self-contact.
+   * - :github:`nedo_tet_drop <newton_neural/examples/example_nedo_tet_drop.py>`
+     - Two tet blocks, a soft one and a stiff one, fall on the ground.
+   * - :github:`nedo_cloth_on_boxes <newton_neural/examples/example_nedo_cloth_on_boxes.py>`
+     - A cloth falls over two free boxes and a free ball; the bodies feel the cloth.
+   * - :github:`nedo_box_on_soft <newton_neural/examples/example_nedo_box_on_soft.py>`
+     - A rigid box falls on a soft tet block and comes to rest on it.
+   * - :github:`nedo_grasp <newton_neural/examples/example_nedo_grasp.py>`
+     - A driven gripper closes on a soft tet cube and lifts it.
+
+These examples take Newton's standard example flags only. They have no ``--train-steps``, ``--cache-dir`` or
+``--world-count``.
 
 CLI options
 -----------

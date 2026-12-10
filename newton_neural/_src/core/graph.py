@@ -10,6 +10,7 @@ no data-dependent control flow or allocations after their warm-up call.
 
 from __future__ import annotations
 
+import gc
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from typing import Any
@@ -116,11 +117,19 @@ class GraphedWork:
 
         Mirrors ``torch.cuda.use_mem_pool`` without querying PyTorch's active graph handle, which fails when capture
         was started by Warp rather than PyTorch. Pool lifetime is tied to ``self``.
+
+        Python's automatic garbage collection is paused for the block. PyTorch aborts the process when a memory
+        pool is destroyed while a thread allocates to a pool, and a collection inside the block could free
+        another instance that died in a reference cycle, such as a solver that nobody holds any more.
         """
         index, pool = self._torch_device.index, self._pool.id
+        collecting = gc.isenabled()
+        gc.disable()
         torch._C._cuda_beginAllocateCurrentThreadToPool(index, pool)
         try:
             yield
         finally:
             torch._C._cuda_endAllocateToPool(index, pool)
             torch._C._cuda_releasePool(index, pool)
+            if collecting:
+                gc.enable()
