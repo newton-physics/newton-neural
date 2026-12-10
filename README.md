@@ -123,6 +123,14 @@ macOS runs on the CPU; Apple MPS is not supported. Intel Macs and Windows ARM64 
 environment set. CPU tests run in CI on Linux (x86-64 and aarch64), Apple Silicon macOS, and Windows x86-64.
 CUDA execution requires a compatible NVIDIA GPU and driver and is not yet validated on Windows.
 
+Install from PyPI:
+
+```bash
+pip install newton-neural
+```
+
+Use `pip install "newton-neural[examples]"` to also install the OpenGL viewer that the examples use.
+
 Install from source:
 
 ```bash
