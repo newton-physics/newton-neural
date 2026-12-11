@@ -123,6 +123,13 @@ def _newton_order(solver: SolverMuJoCo, values: wp.array) -> torch.Tensor:
     return ordered.view(newton_dof.shape[0], -1)
 
 
+def _compute_qacc_smooth(*solvers: SolverMuJoCo) -> None:
+    """Make MuJoCo Warp compute ``qacc_smooth``, which Newton 1.9 and later skip by default."""
+    for solver in solvers:
+        if hasattr(solver.mjw_model.opt, "run_qacc_smooth"):
+            solver.mjw_model.opt.run_qacc_smooth = True
+
+
 def _joints(state: newton.State, name: str = "joint_q") -> torch.Tensor:
     """A joint array of ``state`` with one row per world, ``[WORLD_COUNT, -1]``."""
     return wp.to_torch(getattr(state, name)).view(WORLD_COUNT, -1)
@@ -185,6 +192,7 @@ def test_prediction_replaces_robot_rows(test: TestSolverNeRDMuJoCo, device: torc
     solver = SolverNeRDMuJoCo(model, nerd, articulation="arm")
     test.assertIsInstance(solver.mjw_model.callback.control, callback_module.FreeAccelerationCallback)
     plain = SolverMuJoCo(model)
+    _compute_qacc_smooth(solver, plain)
     state, control = _random_state(model, nerd.system), model.control()
     wp.to_torch(control.joint_target_q).normal_()
     # Applied joint and body forces on the robot are part of its learned free motion, so the prediction replaces them.
