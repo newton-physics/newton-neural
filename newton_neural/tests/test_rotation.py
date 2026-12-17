@@ -30,6 +30,12 @@ class TestRotation(unittest.TestCase):
         rotated = rot.rotate(q, torch.tensor([1.0, 0.0, 0.0], dtype=torch.float64))
         torch.testing.assert_close(rotated, torch.tensor([0.0, 1.0, 0.0], dtype=torch.float64), atol=1e-12, rtol=0)
 
+    def test_to_matrix_rotates_like_the_quaternion(self) -> None:
+        """Check that the matrix of a quaternion turns vectors like the quaternion, even if it is not normalized."""
+        q, v = _random_quaternions(50), _random_vectors(50)
+        matrix = rot.to_matrix(3.0 * q)
+        torch.testing.assert_close((matrix @ v.unsqueeze(-1)).squeeze(-1), rot.rotate(q, v))
+
     def test_multiply_composes_and_inverse_undoes(self) -> None:
         """Check that a product rotates like its factors in turn, and that the inverse rotation undoes a rotation."""
         a, b, v = _random_quaternions(50, 0), _random_quaternions(50, 1), _random_vectors(50)

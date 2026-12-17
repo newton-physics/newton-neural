@@ -209,8 +209,8 @@ uv run --extra examples -m newton_neural.examples quickstart
 
 ## Examples
 
-Runnable examples ship inside the package. Each records data, trains a model, and compares it side by side with
-MuJoCo Warp. Pass `--extra examples` for the OpenGL viewer, or `--viewer null` to run headless without extra
+Runnable examples ship inside the package. Each records data, trains a model, and checks it against the simulator
+that recorded the data. Pass `--extra examples` for the OpenGL viewer, or `--viewer null` to run headless without extra
 dependencies.
 
 | Command | Description |
@@ -219,6 +219,7 @@ dependencies.
 | `uv run --extra examples -m newton_neural.examples contact_probes` | Quadruped on flat ground using foot contact probes (`ContactInputProbes`). |
 | `uv run --extra examples -m newton_neural.examples contact_set` | Quadruped on randomized platforms using detected contacts (`ContactInputSet`). |
 | `uv run --extra examples -m newton_neural.examples coupling` | Robot arm pushing a free box via two-way coupling (`SolverNeRDMuJoCo`). |
+| `uv run --extra examples -m newton_neural.examples sand_contact` | Learned force of sand on rigid bodies, trained on Newton's MPM solver (`NeSC`). |
 
 ## Documentation
 

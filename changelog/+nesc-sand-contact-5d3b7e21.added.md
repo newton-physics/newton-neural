@@ -1,0 +1,1 @@
+Add `newton_neural.sand` with `NeSC`, a learned force of sand on rigid bodies, and the tools to train it: `ContactMemory` carries a small memory of each body's motion, `SandRecorder` records data with Newton's implicit MPM solver, `LossWrench` and `wrench_error` train and score the model, and the new `sand_contact` example runs the whole pipeline.

@@ -479,6 +479,35 @@ def test_windows_span_continued_shards(test: TestTrajectoryWindows, device: torc
         TrajectoryWindows(uneven.close(), 2, device=device)
 
 
+def test_derived_signals(test: TestTrajectoryWindows, device: torch.device) -> None:
+    """Compute a signal that depends on the whole episode once, and carry it in every batch and view."""
+    episode_start, valid = _flags(6, 60)
+    dataset = _record(test.folder / "data", episode_start, valid, shard_count=3)
+    calls = []
+
+    def age(frames: Frames, start: Tensor) -> Frames:
+        """Frames since the start of the episode: it cannot be computed inside a window."""
+        calls.append(tuple(start.shape))
+        count = torch.arange(start.shape[1], device=start.device)
+        return {"age": count - torch.where(start, count, 0).cummax(dim=1).values}
+
+    windows = TrajectoryWindows(dataset, 4, device=device, derive=age)
+    test.assertEqual(calls, [(6, 60)])  # once, for all worlds and frames
+    batch = windows.batch(torch.arange(len(windows), device=device))
+    world, frame = _world_and_frame(batch).unbind(-1)
+    test.assertEqual(tuple(batch.frames["age"].shape), (len(windows), 5))
+    count = torch.arange(60)
+    expected = (count - torch.where(episode_start, count, 0).cummax(dim=1).values)[world.cpu(), frame.cpu()]
+    test.assertTrue(torch.equal(batch.frames["age"].cpu(), expected))
+    test.assertTrue((batch.frames["age"] > 4).any())  # a window can sit far into its episode
+    train, held_out = windows.split(0.25)
+    for view in (train, windows.with_length(0), held_out):
+        test.assertIn("age", view.batch(torch.arange(min(len(view), 3), device=device)).frames)
+    test.assertEqual(calls, [(6, 60)])
+    with test.assertRaisesRegex(ValueError, "recorded already.*joint_q"):
+        TrajectoryWindows(dataset, 4, device=device, derive=lambda frames, start: {"joint_q": frames["joint_q"]})
+
+
 def test_loader_batches(test: TestTrajectoryWindows, device: torch.device) -> None:
     """Yield batches of the declared shapes and dtypes on the device, and drop the partial batch."""
     length, batch_size = 5, 16
@@ -611,6 +640,7 @@ def test_weighted_loader(test: TestTrajectoryWindows, device: torch.device) -> N
 add_function_test(TestTrajectoryWindows, "test_windows_stay_inside_episodes", test_windows_stay_inside_episodes)
 add_function_test(TestTrajectoryWindows, "test_single_frame_windows", test_single_frame_windows)
 add_function_test(TestTrajectoryWindows, "test_windows_span_continued_shards", test_windows_span_continued_shards)
+add_function_test(TestTrajectoryWindows, "test_derived_signals", test_derived_signals)
 add_function_test(TestTrajectoryWindows, "test_loader_batches", test_loader_batches)
 add_function_test(TestTrajectoryWindows, "test_split_by_global_world", test_split_by_global_world)
 add_function_test(TestTrajectoryWindows, "test_with_length_shares_data", test_with_length_shares_data)

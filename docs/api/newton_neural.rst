@@ -27,6 +27,7 @@ submodules are :mod:`newton_neural.models`, :mod:`newton_neural.data`, :mod:`new
 - :doc:`newton_neural.evaluation <newton_neural_evaluation>`
 - :doc:`newton_neural.models <newton_neural_models>`
 - :doc:`newton_neural.predictions <newton_neural_predictions>`
+- :doc:`newton_neural.sand <newton_neural_sand>`
 - :doc:`newton_neural.solvers <newton_neural_solvers>`
 - :doc:`newton_neural.systems <newton_neural_systems>`
 - :doc:`newton_neural.testing <newton_neural_testing>`

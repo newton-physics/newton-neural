@@ -50,6 +50,11 @@ class TrajectoryWindows:
         device: Device storing the loaded tensors and gathered batches (defaults to CPU).
         worlds: Optional slice over global world IDs (e.g., ``slice(rank, None, rank_count)`` for one process of
             several that train through ``DistributedDataParallel``).
+        derive: Optional function that computes more signals from the loaded ones, once. It is given all frames
+            ``[world, frame, *shape]`` and the episode-start flags ``[world, frame]`` and returns new signals of the
+            same leading shape, which then ride in every batch like the recorded ones. A signal that depends on the
+            whole history of an episode (a filter, a running memory) is computed here, since a window sees only part
+            of it.
     """
 
     def __init__(
@@ -59,6 +64,7 @@ class TrajectoryWindows:
         *,
         device: torch.device | str | None = None,
         worlds: slice | None = None,
+        derive: Callable[[Frames, Tensor], Frames] | None = None,
     ) -> None:
         self.dataset = dataset if isinstance(dataset, TrajectoryDataset) else TrajectoryDataset(dataset)
         self.device = torch.device("cpu" if device is None else device)
@@ -94,6 +100,11 @@ class TrajectoryWindows:
         self._valid = data.pop("valid")
         self._episode_start = data.pop("episode_start")
         self._frames = data
+        if derive is not None:
+            derived = derive(dict(data), self._episode_start)
+            if clash := sorted(set(derived) & set(data)):
+                raise ValueError(f"derive returned signals that are recorded already: {clash}")
+            data.update(derived)
         self._world_ids = torch.from_numpy(world_ids).to(self.device)
         self._select(length, torch.ones(len(world_ids), dtype=torch.bool, device=self.device))
 

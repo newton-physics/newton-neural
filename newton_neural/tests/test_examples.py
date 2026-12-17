@@ -25,6 +25,14 @@ OPTIONS = {
     "contact_set": {"train-steps": 1000, "num-frames": 100, "world-count": 64},
     "contact_probes": {"train-steps": 1000, "num-frames": 100, "world-count": 64},
     "coupling": {"train-steps": 2000, "num-frames": 100, "world-count": 16},
+    # A small profile, the one the example documents: two held-out trays, so the tolerance is loose.
+    "sand_contact": {
+        "train-steps": 500,
+        "world-count": 12,
+        "episode-count": 1,
+        "episode-frames": 200,
+        "tolerance": 100,
+    },
 }
 """Arguments of each example in the tests. Training is as short as the criteria of the example allow."""
 

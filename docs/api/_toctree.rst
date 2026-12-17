@@ -13,6 +13,7 @@
    api/newton_neural_evaluation
    api/newton_neural_models
    api/newton_neural_predictions
+   api/newton_neural_sand
    api/newton_neural_solvers
    api/newton_neural_systems
    api/newton_neural_testing

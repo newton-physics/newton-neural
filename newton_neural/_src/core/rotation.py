@@ -55,6 +55,17 @@ def rotate_inverse(q: Tensor, v: Tensor) -> Tensor:
     return rotate(conjugate(q), v)
 
 
+def to_matrix(q: Tensor) -> Tensor:
+    """Convert quaternions ``[..., 4]`` to rotation matrices ``[..., 3, 3]``."""
+    x, y, z, w = normalize(q).unbind(-1)
+    rows = [
+        1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w),
+        2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w),
+        2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y),
+    ]  # fmt: skip
+    return torch.stack(rows, dim=-1).reshape(*q.shape[:-1], 3, 3)
+
+
 def from_rotation_vector(r: Tensor) -> Tensor:
     """Convert rotation vectors ``[..., 3]`` (axis * angle [rad]) to unit quaternions ``[..., 4]``."""
     angle = torch.linalg.vector_norm(r, dim=-1, keepdim=True)
