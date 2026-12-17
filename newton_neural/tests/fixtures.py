@@ -1,15 +1,16 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 The Newton Developers
 # SPDX-License-Identifier: Apache-2.0
 
-"""Procedural Newton test fixtures (quadruped, fixed-base arm, box scenes) and random frame generators.
+"""Procedural Newton test fixtures (quadruped, fixed-base arm, box scenes, cloth) and random frame generators.
 
-All ``*_model`` builders return a finalized :class:`newton.Model` with ``world_count`` worlds, gravity
+The robot model builders return a finalized :class:`newton.Model` with ``world_count`` worlds, gravity
 ``(0, 0, -9.81)`` m/s^2, a ground plane at ``z = 0``, and one ``"quadruped"`` or ``"arm"`` articulation per world.
 """
 
 from __future__ import annotations
 
 import newton
+import numpy as np
 import torch
 import warp as wp
 
@@ -162,6 +163,48 @@ def arm_with_uneven_boxes_model(world_count: int, device: torch.device | str) ->
         scene.add_world(robot, xform=wp.transform((WORLD_SPACING[0] * world, 0.0, 0.0), wp.quat_identity()))
     scene.add_ground_plane()
     return scene.finalize(device=str(device))
+
+
+def layered_cloth_model(device: torch.device, separation: float, copies: int = 1, *, cells: int = 6) -> newton.Model:
+    """Build two offset sheets with a fixed lower layer."""
+    builder = newton.ModelBuilder()
+    n, cell = cells, 0.02
+    vertices, indices = [], []
+    for layer, height in enumerate((0.0, separation)):
+        offset = len(vertices)
+        shift = 0.007 * layer  # so that the vertices of the two sheets do not line up
+        vertices += [(cell * i + shift, cell * j + shift, height) for j in range(n + 1) for i in range(n + 1)]
+        for j in range(n):
+            for i in range(n):
+                a = offset + j * (n + 1) + i
+                indices += [a, a + 1, a + n + 2, a, a + n + 2, a + n + 1]
+    builder.add_cloth_mesh(
+        pos=wp.vec3(0.0, 0.0, 0.5),
+        rot=wp.quat_identity(),
+        scale=1.0,
+        vel=wp.vec3(0.0),
+        vertices=[wp.vec3(*v) for v in vertices],
+        indices=indices,
+        density=0.2,
+        tri_ke=10.0,
+        tri_ka=20.0,
+        tri_kd=0.0,
+        edge_ke=1.0e-3,
+        edge_kd=0.0,
+        particle_radius=0.004,
+    )
+    lower = (n + 1) * (n + 1)
+    flags = np.array(builder.particle_flags)
+    flags[:lower] &= ~int(newton.ParticleFlags.ACTIVE)  # the lower sheet does not move
+    builder.particle_flags = flags.tolist()
+    if copies > 1:
+        scene = newton.ModelBuilder()
+        scene.replicate(builder, copy_count=copies)  # Coincident worlds must never see one another.
+        builder = scene
+    builder.color()
+    model = builder.finalize(device=str(device))
+    model.soft_contact_ke, model.soft_contact_kd, model.soft_contact_mu = 1.0e3, 0.0, 0.5
+    return model
 
 
 def random_frames(

@@ -202,7 +202,7 @@ layers = [
     "newton_neural._src.testing",
     "newton_neural._src.evaluation",
     "newton_neural._src.solvers | newton_neural._src.training",
-    "newton_neural._src.models",
+    "newton_neural._src.models | newton_neural._src.nedo",
     "newton_neural._src.contacts | newton_neural._src.predictions",
     "newton_neural._src.backbones | newton_neural._src.data",
     "newton_neural._src.systems",

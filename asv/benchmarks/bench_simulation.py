@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 The Newton Developers
 # SPDX-License-Identifier: Apache-2.0
 
-"""Benchmarks for full ``SolverNeRD`` steps and standalone contact-sensor kernels.
+"""Benchmarks for solver steps, particle self-contact and standalone contact-sensor kernels.
 
 Uses small CPU world counts when no GPU is available.
 """
@@ -14,6 +14,7 @@ wp.config.log_level = wp.LOG_WARNING
 
 from newton_neural.contacts import ContactInputProbes, ContactInputSet
 from newton_neural.models import FlashNeRD
+from newton_neural.nedo import SolverNeDO
 from newton_neural.solvers import SolverNeRD
 from newton_neural.systems import SystemArticulation
 from newton_neural.tests import fixtures
@@ -100,8 +101,62 @@ class ContactInputSetSensing:
         wp.synchronize_device(self.model.device)
 
 
+class SolverNeDOSelfContact:
+    """Compare one query and a ten-iteration step on the same two cloth layers in contact."""
+
+    params = (("bvh", "spatial_hashing"),)
+    param_names = ("detector",)
+    number = 80
+    repeat = 7
+    rounds = 1
+
+    def setup(self, detector):
+        # ASV calls setup between samples. The graphs restore their own inputs.
+        if getattr(self, "solver", None) is not None and self.solver.particle_self_contact_detector == detector:
+            return
+        if DEVICE.type != "cuda":
+            raise NotImplementedError("Spatial hashing and the graph benchmark require CUDA.")
+        model = fixtures.layered_cloth_model(DEVICE, 0.003, cells=24)
+        self.solver = SolverNeDO(
+            model,
+            iterations=10,
+            precision="fp32",
+            particle_enable_self_contact=True,
+            particle_self_contact_detector=detector,
+            particle_self_contact_margin=0.005,
+            particle_self_contact_gap=0.005,
+        )
+        self.state, self.output, self.control = model.state(), model.state(), model.control()
+        self.solver.step(self.state, self.output, self.control, None, 1.0 / 300.0)
+        # SolverNeDO uses the input as its iterate. Restore the layers on every replay.
+        self.state.particle_q.assign(model.particle_q)
+        self.state.particle_qd.zero_()
+        with wp.ScopedCapture(device=model.device) as step:
+            self.state.particle_q.assign(model.particle_q)
+            self.state.particle_qd.zero_()
+            self.solver.step(self.state, self.output, self.control, None, 1.0 / 300.0)
+        # The isolated query bypasses the stream binding normally provided by step.
+        with (
+            torch.cuda.stream(wp.stream_to_torch(wp.get_stream(model.device))),
+            wp.ScopedCapture(device=model.device) as query,
+        ):
+            self.solver._collision_detection_penetration_free(self.state, reset_reference=False)
+        self.step, self.query = step.graph, query.graph
+        wp.synchronize_device(model.device)
+
+    def time_query(self, detector):
+        wp.capture_launch(self.query)
+        wp.synchronize_device(self.solver.model.device)
+
+    def time_step(self, detector):
+        wp.capture_launch(self.step)
+        wp.synchronize_device(self.solver.model.device)
+
+
 if __name__ == "__main__":
     from newton.utils import run_benchmark
 
     for benchmark in (SolverNeRDStep, ContactInputProbesSensing, ContactInputSetSensing):
         run_benchmark(benchmark)
+    if DEVICE.type == "cuda":
+        run_benchmark(SolverNeDOSelfContact, number=SolverNeDOSelfContact.number)

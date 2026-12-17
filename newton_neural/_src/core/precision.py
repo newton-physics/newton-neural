@@ -32,6 +32,13 @@ class Precision(StrEnum):
     """16-bit bfloat16 linear weights and autocast matmuls (FP32 dynamic range, 7-bit mantissa)."""
 
 
+AUTOCAST_DTYPES = {Precision.FP16: torch.float16, Precision.BF16: torch.bfloat16}
+"""Autocast dtype of the modes that store ``nn.Linear`` weights in 16 bits."""
+
+TOLERANCES = {Precision.FP32: 1e-4, Precision.TF32: 2e-2, Precision.FP16: 2e-2, Precision.BF16: 1e-1}
+"""Max allowed relative error vs. eager IEEE FP32 on the first step (normalized output units, floor 1.0)."""
+
+
 def tensor_float_products(device: torch.device) -> bool:
     """Whether float32 matrix products on ``device`` run in TF32 under PyTorch's process-global setting."""
     return device.type == "cuda" and torch.backends.cuda.matmul.fp32_precision == "tf32"

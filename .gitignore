@@ -40,6 +40,10 @@ MUJOCO_LOG.TXT
 
 # Model weights and recorded data
 *.pt
+# The NeDO weights are part of the package
+!newton_neural/_src/nedo/weights/*.pt
+# Tensors recorded from the NeDO training code, for the parity tests
+!newton_neural/tests/reference/*.pt
 *.npy
 *.npz
 /data/
