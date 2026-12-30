@@ -1,0 +1,1 @@
+Use the Triton hash grid by default for SolverNeDO particle self-contact on CUDA triangle meshes. If Triton is missing, the solver warns and falls back to Newton’s BVH. Select `particle_self_contact_detector="bvh"` to use the BVH directly.
