@@ -1,0 +1,1 @@
+Set the default particle self-contact margin in `SolverNeDO` to 2 mm and the detection gap to 3 mm. The cloth examples use these defaults. Self-contact remains opt-in. Pass `particle_self_contact_gap=0.0` to disable the extra detection distance.

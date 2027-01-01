@@ -10,6 +10,7 @@ no data-dependent control flow or allocations after their warm-up call.
 
 from __future__ import annotations
 
+import gc
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from typing import Any
@@ -36,13 +37,13 @@ class GraphedWork:
     On CPU, executes eagerly without graphs.
 
     Args:
-        work: Callable invoked with the arguments passed to :meth:`run`. Must be graph-safe from its second call
-            onward (no host syncs, no data-dependent launches).
+        work: Callable for :meth:`run`, or ``None`` for inline work in :meth:`scope`. Work must be graph-safe
+            from the second call onward (no host syncs or data-dependent launches).
         device: Target Warp device.
         use_cuda_graph: Enable internal CUDA graph caching on CUDA devices (external capture works regardless).
     """
 
-    def __init__(self, work: Callable[..., None], device: wp.Device, *, use_cuda_graph: bool = True) -> None:
+    def __init__(self, work: Callable[..., None] | None, device: wp.Device, *, use_cuda_graph: bool = True) -> None:
         self._work = work
         self._device = device
         self._use_cuda_graph = use_cuda_graph
@@ -52,6 +53,36 @@ class GraphedWork:
             self._torch_device = torch.device(wp.device_to_torch(device))
             # Dedicated pool prevents other PyTorch allocations from reusing buffers baked into captured graphs.
             self._pool = torch.cuda.MemPool()
+
+    @contextmanager
+    def scope(self) -> Iterator[None]:
+        """Run inline work eagerly on Warp's stream or record it into the caller's capture.
+
+        A successful eager call warms this instance. Only ``run`` caches and replays graphs.
+        """
+        device = self._device
+        if device.is_cpu:
+            if device.is_capturing:
+                raise RuntimeError(
+                    "Warp's graph capture on the CPU records Warp launches only, so the torch part of this "
+                    "step would be missing from every replay. Step outside the capture"
+                )
+            yield
+            return
+
+        stream = wp.get_stream(device)
+        if stream.is_capturing:
+            if not self._warm:
+                raise RuntimeError(
+                    "the first step compiles and allocates, which a CUDA graph capture cannot record. "
+                    "Take one step before the capture begins"
+                )
+            with self._torch_on(stream), self._allocating_from_pool():
+                yield
+        else:
+            with self._torch_on(stream):
+                yield
+            self._warm = True
 
     def run(self, *arguments: Any) -> None:
         """Execute ``work(*arguments)`` eagerly, via cached CUDA graph replay, or into an active Warp capture.
@@ -63,28 +94,12 @@ class GraphedWork:
             RuntimeError: If called inside a CPU capture, inside a CUDA capture before warm-up, or after exceeding
                 the 16-graph cache limit.
         """
-        device = self._device
-        if device.is_cpu:
-            if device.is_capturing:
-                raise RuntimeError(
-                    "Warp's graph capture on the CPU records Warp launches only, so the torch part of this "
-                    "step would be missing from every replay. Step outside the capture"
-                )
-            self._work(*arguments)
-            return
-
-        stream = wp.get_stream(device)
-        if stream.is_capturing:
-            if not self._warm:
-                raise RuntimeError(
-                    "the first step compiles and allocates, which a CUDA graph capture cannot record. "
-                    "Take one step before the capture begins"
-                )
-            self._record(stream, arguments)
-        elif not (self._use_cuda_graph and self._warm):
-            with self._torch_on(stream):
+        if self._work is None:
+            raise RuntimeError("Use scope() for inline work or supply a callable to GraphedWork")
+        stream = wp.get_stream(self._device) if self._device.is_cuda else None
+        if stream is None or not self._use_cuda_graph or not self._warm or stream.is_capturing:
+            with self.scope():
                 self._work(*arguments)
-            self._warm = True
         else:
             key = tuple(id(argument) for argument in arguments)
             if key not in self._graphs:
@@ -123,11 +138,23 @@ class GraphedWork:
 
         Mirrors ``torch.cuda.use_mem_pool`` without querying PyTorch's active graph handle, which fails when capture
         was started by Warp rather than PyTorch. Pool lifetime is tied to ``self``.
+
+        Python's automatic garbage collection is paused for the block. PyTorch aborts the process when a memory
+        pool is destroyed while a thread allocates to a pool, and a collection inside the block could free
+        another instance that died in a reference cycle, such as a solver that nobody holds any more.
         """
         index, pool = self._torch_device.index, self._pool.id
-        torch._C._cuda_beginAllocateCurrentThreadToPool(index, pool)
+        collecting = gc.isenabled()
+        gc.disable()
         try:
-            yield
+            torch._C._cuda_beginAllocateCurrentThreadToPool(index, pool)
+            try:
+                yield
+            finally:
+                torch._C._cuda_endAllocateToPool(index, pool)
+                torch._C._cuda_releasePool(index, pool)
         finally:
-            torch._C._cuda_endAllocateToPool(index, pool)
-            torch._C._cuda_releasePool(index, pool)
+            if collecting:
+                gc.enable()
+            else:
+                gc.disable()

@@ -1,0 +1,1 @@
+Use a two-level grid, fuse the deformable output heads and refresh particle self-contact planes between detections in `SolverNeDO`. Rename the particle option `inference_backend` to `particle_inference_backend` and the cloth example flag to `--particle-inference-backend`.
